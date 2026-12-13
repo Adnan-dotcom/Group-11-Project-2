@@ -1,0 +1,162 @@
+[
+  {
+    "id": "Q01",
+    "category": "point_in_time",
+    "question": "Who held Lead_SRE on prod-db-01 on 2025-10-03T12:00:00Z?",
+    "expected_sources": ["DOC-001"],
+    "expected_keywords": ["alice.chen", "lead_sre", "prod-db-01"],
+    "ground_truth": "Alice Chen held the Lead_SRE role on prod-db-01 from 2025-09-01T00:00:00Z until 2025-10-05T17:00:00Z."
+  },
+  {
+    "id": "Q02",
+    "category": "point_in_time",
+    "question": "Did alice.chen still hold Lead_SRE on prod-db-01 on 2025-10-08T21:00:00Z?",
+    "expected_sources": ["DOC-003", "DOC-017"],
+    "expected_keywords": ["revoked", "read_only_auditor", "2025-10-05"],
+    "ground_truth": "No. Alice Chen's Lead_SRE role was revoked on 2025-10-05T17:00:00Z and downgraded to Read_Only_Auditor."
+  },
+  {
+    "id": "Q03",
+    "category": "point_in_time",
+    "question": "Who had Temp_Admin_Role on prod-db-01 on 2025-10-08T21:00:00Z?",
+    "expected_sources": ["DOC-004"],
+    "expected_keywords": ["bob.martinez", "temp_admin_role", "sec-850"],
+    "ground_truth": "Bob Martinez held Temp_Admin_Role on prod-db-01 from 2025-10-06T09:00:00Z to 2025-10-10T18:00:00Z under SEC-850."
+  },
+  {
+    "id": "Q04",
+    "category": "point_in_time",
+    "question": "Was firewall rule FW-442 active on 2025-10-08T22:47:00Z?",
+    "expected_sources": ["DOC-011", "DOC-015"],
+    "expected_keywords": ["fw-442", "185.220.101.42", "2025-10-08"],
+    "ground_truth": "Yes. FW-442 was active from 2025-10-08T14:15:00Z to 2025-10-09T09:30:00Z, permitting outbound TCP/443 to 185.220.101.42."
+  },
+  {
+    "id": "Q05",
+    "category": "point_in_time",
+    "question": "Was firewall rule FW-442 still active on 2025-10-09T12:00:00Z?",
+    "expected_sources": ["DOC-018"],
+    "expected_keywords": ["revoked", "fw-442", "09:30:00"],
+    "ground_truth": "No. FW-442 was revoked at 2025-10-09T09:30:00Z by Marcus Reid."
+  },
+  {
+    "id": "Q06",
+    "category": "point_in_time",
+    "question": "Was svc-deploy-bot API key key-9f3a still valid on 2025-10-08T18:10:00Z?",
+    "expected_sources": ["DOC-002", "DOC-012"],
+    "expected_keywords": ["key-9f3a", "svc-deploy-bot", "bastion-02"],
+    "ground_truth": "Yes. key-9f3a was valid from 2025-09-01T00:00:00Z until rotated at 2025-10-12T16:45:00Z."
+  },
+  {
+    "id": "Q07",
+    "category": "point_in_time",
+    "question": "Was bob.martinez Temp_Admin_Role still valid on 2025-10-11T09:00:00Z?",
+    "expected_sources": ["DOC-020"],
+    "expected_keywords": ["expired", "temp_admin_role", "2025-10-10"],
+    "ground_truth": "No. Bob Martinez's Temp_Admin_Role expired at 2025-10-10T18:00:00Z."
+  },
+  {
+    "id": "Q08",
+    "category": "ordering",
+    "question": "What happened first: Alice Chen's Lead_SRE revocation or Bob Martinez's Temp_Admin_Role grant?",
+    "expected_sources": ["DOC-003", "DOC-004"],
+    "expected_keywords": ["2025-10-05", "2025-10-06", "alice.chen", "bob.martinez"],
+    "ground_truth": "Alice Chen's Lead_SRE revocation (2025-10-05T17:00:00Z) happened before Bob Martinez's Temp_Admin_Role grant (2025-10-06T09:00:00Z)."
+  },
+  {
+    "id": "Q09",
+    "category": "ordering",
+    "question": "What is the chronological order of EMAIL-401, ALERT-101, and the VPN login to vpn-gateway-eu?",
+    "expected_sources": ["DOC-006", "DOC-007", "DOC-008"],
+    "expected_keywords": ["10:12", "10:28", "14:40"],
+    "ground_truth": "EMAIL-401 arrived at 10:12Z, ALERT-101 fired at 10:28Z, and the attacker VPN login occurred at 14:40Z on 2025-10-07."
+  },
+  {
+    "id": "Q10",
+    "category": "ordering",
+    "question": "Did Jira ticket SEC-889 get approved before or after firewall rule FW-442 was enabled?",
+    "expected_sources": ["DOC-010", "DOC-011"],
+    "expected_keywords": ["13:50", "14:15", "sec-889", "fw-442"],
+    "ground_truth": "SEC-889 was approved at 2025-10-08T13:50:00Z, 25 minutes before FW-442 was enabled at 2025-10-08T14:15:00Z."
+  },
+  {
+    "id": "Q11",
+    "category": "ordering",
+    "question": "Did the 42 GB exfiltration via FW-442 happen before or after ALERT-204 log tampering?",
+    "expected_sources": ["DOC-015", "DOC-016"],
+    "expected_keywords": ["22:47", "23:12", "fw-442", "alert-204"],
+    "ground_truth": "The 42.1 GB exfiltration occurred at 2025-10-08T22:47:00Z, before ALERT-204 log tampering at 2025-10-08T23:12:00Z."
+  },
+  {
+    "id": "Q12",
+    "category": "ordering",
+    "question": "What happened first during containment: eve.vance account suspension or key-9f3a rotation?",
+    "expected_sources": ["DOC-021", "DOC-022"],
+    "expected_keywords": ["2025-10-11", "2025-10-12", "eve.vance", "key-9f3a"],
+    "ground_truth": "eve.vance was suspended on 2025-10-11T10:15:00Z, before key-9f3a was revoked on 2025-10-12T16:45:00Z."
+  },
+  {
+    "id": "Q13",
+    "category": "ordering",
+    "question": "When did Marcus Reid revoke FW-442 relative to Priya Nair's compliance audit on s3://acme-finance-vault?",
+    "expected_sources": ["DOC-018", "DOC-019"],
+    "expected_keywords": ["09:30", "11:00", "marcus.reid", "priya.nair"],
+    "ground_truth": "Marcus Reid revoked FW-442 at 2025-10-09T09:30:00Z, before Priya Nair's audit at 2025-10-09T11:00:00Z."
+  },
+  {
+    "id": "Q14",
+    "category": "multi_hop",
+    "question": "How did EMAIL-401 lead to attacker VPN login on vpn-gateway-eu?",
+    "expected_sources": ["DOC-006", "DOC-007", "DOC-008"],
+    "expected_keywords": ["email-401", "ws-evance-14", "185.220.101.42", "vpn-gateway-eu"],
+    "ground_truth": "EMAIL-401 phished eve.vance -> clicked link on ws-evance-14 submitting SSO creds to 185.220.101.42 -> MFA fatigue login to vpn-gateway-eu."
+  },
+  {
+    "id": "Q15",
+    "category": "multi_hop",
+    "question": "Trace the lateral movement path from vpn-gateway-eu to staging-api-01.",
+    "expected_sources": ["DOC-012", "DOC-013"],
+    "expected_keywords": ["key-9f3a", "bastion-02", "staging-api-01"],
+    "ground_truth": "From vpn-gateway-eu, eve.vance's compromised session used svc-deploy-bot key-9f3a to SSH to bastion-02 and pivot to staging-api-01."
+  },
+  {
+    "id": "Q16",
+    "category": "multi_hop",
+    "question": "How did the attacker escalate privileges on staging-api-01 to access prod-db-01?",
+    "expected_sources": ["DOC-004", "DOC-013", "DOC-014"],
+    "expected_keywords": ["temp_admin_role", "bob.martinez", "prod-db-01"],
+    "ground_truth": "On staging-api-01, the attacker discovered and assumed bob.martinez's cached Temp_Admin_Role token to query prod-db-01."
+  },
+  {
+    "id": "Q17",
+    "category": "multi_hop",
+    "question": "How did Jira ticket SEC-889 enable data exfiltration from s3://acme-finance-vault to 185.220.101.42?",
+    "expected_sources": ["DOC-010", "DOC-011", "DOC-015"],
+    "expected_keywords": ["sec-889", "fw-442", "185.220.101.42", "42"],
+    "ground_truth": "SEC-889 authorized temporary firewall rule FW-442, which permitted the 42.1 GB outbound HTTPS transfer to 185.220.101.42."
+  },
+  {
+    "id": "Q18",
+    "category": "multi_hop",
+    "question": "Trace the full root cause chain from EMAIL-401 to exfiltration at 185.220.101.42.",
+    "expected_sources": ["DOC-006", "DOC-007", "DOC-008", "DOC-012", "DOC-013", "DOC-014", "DOC-015"],
+    "expected_keywords": ["email-401", "vpn-gateway-eu", "bastion-02", "staging-api-01", "prod-db-01", "fw-442"],
+    "ground_truth": "EMAIL-401 -> ws-evance-14 -> vpn-gateway-eu -> bastion-02 (key-9f3a) -> staging-api-01 (Temp_Admin_Role) -> prod-db-01 -> s3://acme-finance-vault -> 185.220.101.42 via FW-442."
+  },
+  {
+    "id": "Q19",
+    "category": "multi_hop",
+    "question": "Which credential connected svc-deploy-bot to the log tampering on staging-api-01 and when was it revoked?",
+    "expected_sources": ["DOC-002", "DOC-013", "DOC-016", "DOC-022"],
+    "expected_keywords": ["key-9f3a", "staging-api-01", "2025-10-12"],
+    "ground_truth": "svc-deploy-bot credential key-9f3a was abused on bastion-02 and staging-api-01 (ALERT-204 log tampering) and revoked on 2025-10-12T16:45:00Z."
+  },
+  {
+    "id": "Q20",
+    "category": "multi_hop",
+    "question": "Who ran the benign backup on prod-db-02 versus the unauthorized export from prod-db-01?",
+    "expected_sources": ["DOC-005", "DOC-014"],
+    "expected_keywords": ["david.kim", "prod-db-02", "staging-api-01", "prod-db-01"],
+    "ground_truth": "david.kim ran a benign scheduled backup of prod-db-02 on 2025-10-06, whereas the unauthorized export of prod-db-01 occurred from staging-api-01 on 2025-10-08."
+  }
+]

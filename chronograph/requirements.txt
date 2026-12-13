@@ -1,0 +1,26 @@
+# Core
+pydantic>=2.7.0
+python-dotenv>=1.0.1
+python-dateutil>=2.9.0
+numpy>=1.26.0
+pandas>=2.2.0
+
+# LLM & Embeddings (Google GenAI SDK)
+google-genai>=1.0.0
+
+# Graph Store
+networkx>=3.2.1
+# Optional Neo4j driver
+neo4j>=5.20.0
+
+# Vector Store
+chromadb>=0.5.0
+
+# Streamlit UI & Visualization
+streamlit>=1.36.0
+pyvis>=0.3.2
+plotly>=5.22.0
+
+# Testing & Evaluation
+pytest>=8.2.0
+matplotlib>=3.9.0

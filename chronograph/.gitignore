@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Environment
+.env
+
+# Runtime generated data (keep .gitkeep if added)
+data/chroma/
+data/graph/
+data/raw/
+eval/results/
+*.html
+
+# OS
+.DS_Store
+Thumbs.db
