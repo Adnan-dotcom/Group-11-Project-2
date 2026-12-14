@@ -192,3 +192,38 @@ Retrieved Evidence Artifacts:
                 )
 
         return "\n".join(lines)
+
+
+def export_forensic_markdown(ans: ForensicAnswer) -> str:
+    """Format a `ForensicAnswer` into a portable Markdown incident dossier."""
+    lines = [
+        "# ChronoGraph Forensic Investigation Report",
+        "",
+        f"**Query:** {ans.query}",
+        f"**Intent:** `{ans.query_plan.intent.value}`",
+        f"**Execution Mode:** `{ans.mode}`",
+        f"**Citations:** {', '.join(ans.citations) if ans.citations else 'None'}",
+        "",
+        "---",
+        "",
+        ans.answer,
+        "",
+        "---",
+        "",
+        "## Retrieved Evidence Artifacts",
+        "",
+    ]
+    for ev in ans.retrieved_evidence:
+        lines.append(
+            f"- **{ev.source_id}** (`{ev.timestamp}`, `{ev.source_type}`, "
+            f"channel=`{ev.channel}`, score=`{ev.score}`): **{ev.title}** — {ev.content}"
+        )
+    if ans.subgraph_edges:
+        lines.extend(["", "## Temporal Graph Transitions", ""])
+        for edge in ans.subgraph_edges:
+            vt = edge.get("valid_to") or "open"
+            lines.append(
+                f"- `{edge['source']}` —`{edge['predicate']}`→ `{edge['target']}` "
+                f"(valid `{edge['valid_from']}` → `{vt}`, source `{edge['source_id']}`)"
+            )
+    return "\n".join(lines)

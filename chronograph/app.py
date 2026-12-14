@@ -24,7 +24,7 @@ from src.data_generator import generate_breach_dataset, load_dataset, save_datas
 from src.graph_store import TemporalGraphStore
 from src.retriever import HybridTemporalRetriever
 from src.schemas import EvidenceDocument, SourceType
-from src.synthesizer import ForensicSynthesizer
+from src.synthesizer import ForensicSynthesizer, export_forensic_markdown
 from src.temporal_extractor import TemporalExtractor
 from src.vector_store import ChronoVectorStore
 
@@ -314,6 +314,22 @@ with tab_investigate:
 
             st.markdown(f"**Execution Mode:** `{ans.mode}` &nbsp;|&nbsp; {ans.confidence_note}")
             st.markdown(ans.answer)
+
+            dl_col1, dl_col2 = st.columns(2)
+            dl_col1.download_button(
+                "📄 Export Forensic Report (Markdown)",
+                data=export_forensic_markdown(ans),
+                file_name="chronograph_forensic_report.md",
+                mime="text/markdown",
+                use_container_width=True,
+            )
+            dl_col2.download_button(
+                "🧾 Export Raw Findings (JSON)",
+                data=json.dumps(ans.model_dump(), indent=2),
+                file_name="chronograph_forensic_report.json",
+                mime="application/json",
+                use_container_width=True,
+            )
 
             with st.expander("🧭 Decomposed Temporal Query Plan", expanded=False):
                 st.json(ans.query_plan.model_dump())
