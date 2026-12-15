@@ -399,6 +399,28 @@ with tab_graph:
         ]
         st.dataframe(df_edges, use_container_width=True, hide_index=True)
 
+    st.divider()
+    st.markdown("#### Trace Chronological Attack Path")
+    node_list = sorted(n["id"] for n in all_nodes)
+    if len(node_list) >= 2:
+        pcol1, pcol2, pcol3 = st.columns([2, 2, 1])
+        src_default = node_list.index("bastion-02") if "bastion-02" in node_list else 0
+        dst_default = node_list.index("185.220.101.42") if "185.220.101.42" in node_list else 1
+        path_src = pcol1.selectbox("Source Entity", options=node_list, index=src_default)
+        path_dst = pcol2.selectbox("Target Entity", options=node_list, index=dst_default)
+        path_hops = pcol3.number_input("Max Hops", min_value=1, max_value=8, value=6)
+        if st.button("Trace Chronological Path"):
+            path_edges = graph_store.find_temporal_path(path_src, path_dst, max_hops=int(path_hops))
+            if path_edges:
+                for step_idx, pe in enumerate(path_edges, start=1):
+                    ev_ts = pe.get("event_time") or pe.get("valid_from")
+                    st.markdown(
+                        f"{step_idx}. `{pe['source']}` —**`{pe['predicate']}`**→ `{pe['target']}` "
+                        f"(`{pe['source_id']}`, `{ev_ts}`)"
+                    )
+            else:
+                st.warning(f"No chronologically non-decreasing path found from `{path_src}` to `{path_dst}`.")
+
 
 # ---------------------------------------------------------------------------
 # Tab 3: Chronological Timeline & Validity Windows
