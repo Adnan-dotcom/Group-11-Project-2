@@ -298,6 +298,35 @@ class TemporalGraphStore:
             "graphml_path": str(self.graphml_path),
         }
 
+    def verify_integrity(self) -> Dict[str, Any]:
+        """Validate temporal metadata and interval consistency across all edges."""
+        invalid_edges: List[Dict[str, Any]] = []
+        state_edges = 0
+        for u, v, _, attrs in self.graph.edges(keys=True, data=True):
+            vf_raw = attrs.get("valid_from", "")
+            vt_raw = attrs.get("valid_to", "")
+            sid = attrs.get("source_id", "")
+            if attrs.get("is_state"):
+                state_edges += 1
+            try:
+                vf_dt = parse_iso_utc(vf_raw)
+                vt_dt = parse_iso_utc(vt_raw) if vt_raw else None
+            except ValueError:
+                vf_dt = None
+                vt_dt = None
+            if vf_dt is None or not sid or (vt_dt is not None and vt_dt < vf_dt):
+                invalid_edges.append(
+                    {"source": u, "target": v, "source_id": sid, "valid_from": vf_raw, "valid_to": vt_raw}
+                )
+        return {
+            "ok": len(invalid_edges) == 0,
+            "node_count": self.graph.number_of_nodes(),
+            "edge_count": self.graph.number_of_edges(),
+            "state_edge_count": state_edges,
+            "invalid_edge_count": len(invalid_edges),
+            "invalid_edges": invalid_edges,
+        }
+
 
 class Neo4jGraphAdapter:
     """Optional Neo4j persistence adapter enabled via GRAPH_BACKEND=neo4j."""

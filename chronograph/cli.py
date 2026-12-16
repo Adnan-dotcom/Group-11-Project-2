@@ -21,6 +21,7 @@ if str(ROOT_DIR) not in sys.path:
 from src.data_generator import generate_breach_dataset, save_dataset
 from src.graph_store import TemporalGraphStore
 from src.retriever import HybridTemporalRetriever
+from src.schemas import EvidenceDocument
 from src.synthesizer import ForensicSynthesizer, export_forensic_markdown
 from src.temporal_extractor import TemporalExtractor
 from src.vector_store import ChronoVectorStore
@@ -87,6 +88,27 @@ def show_stats() -> Dict[str, Any]:
     return stats
 
 
+def ingest_file(input_path: Path) -> Dict[str, Any]:
+    """Batch-ingest a JSON or JSONL file of EvidenceDocuments into Graph + ChromaDB."""
+    raw_text = input_path.read_text(encoding="utf-8").strip()
+    if input_path.suffix.lower() == ".jsonl":
+        items = [json.loads(line) for line in raw_text.splitlines() if line.strip()]
+    else:
+        parsed = json.loads(raw_text)
+        items = parsed if isinstance(parsed, list) else [parsed]
+
+    docs = [EvidenceDocument(**item) for item in items]
+    graph_store, vector_store = ensure_stores()
+    extractor = TemporalExtractor()
+    triplet_count = 0
+    for res in extractor.extract_batch(docs):
+        triplet_count += len(res.triplets)
+        graph_store.add_extraction(res, save=False)
+    graph_store.save()
+    vector_store.ingest_documents(docs)
+    return {"ingested_docs": len(docs), "extracted_triplets": triplet_count}
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="ChronoGraph Forensic CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -103,7 +125,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_path.add_argument("target", type=str)
     p_path.add_argument("--max-hops", type=int, default=6)
 
+    p_ingest = sub.add_parser("ingest", help="Batch-ingest JSON or JSONL evidence documents")
+    p_ingest.add_argument("file", type=Path)
+
     sub.add_parser("stats", help="Display graph and vector store statistics")
+    sub.add_parser("verify", help="Verify temporal graph interval & citation integrity")
 
     args = parser.parse_args(argv)
     if args.command == "ask":
@@ -127,8 +153,15 @@ def main(argv: Optional[List[str]] = None) -> int:
                 f"{idx}. {e['source']} -[{e['predicate']}]-> {e['target']} "
                 f"[{e['source_id']}, {e.get('event_time', e['valid_from'])}]"
             )
+    elif args.command == "ingest":
+        print(json.dumps(ingest_file(args.file), indent=2))
     elif args.command == "stats":
         print(json.dumps(show_stats(), indent=2))
+    elif args.command == "verify":
+        graph_store, _ = ensure_stores()
+        report = graph_store.verify_integrity()
+        print(json.dumps(report, indent=2))
+        return 0 if report["ok"] else 1
     return 0
 
 
