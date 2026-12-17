@@ -277,6 +277,29 @@ class TemporalGraphStore:
         """Return all chronological edges touching `entity`."""
         return self.query_time_window(entity=entity)
 
+    def get_entity_dossier(self, entity: str) -> Dict[str, Any]:
+        """Return a structured chronological dossier (states, events, neighbors) for `entity`."""
+        norm = entity.lower()
+        node_attrs = dict(self.graph.nodes[norm]) if self.graph.has_node(norm) else {}
+        edges = self.get_entity_timeline(norm)
+        states = [e for e in edges if e.get("is_state")]
+        events = [e for e in edges if not e.get("is_state")]
+        neighbors = sorted(
+            {
+                e["target"] if e["source"] == norm else e["source"]
+                for e in edges
+            }
+        )
+        return {
+            "entity": norm,
+            "exists": self.graph.has_node(norm),
+            "entity_type": node_attrs.get("entity_type", "UNKNOWN"),
+            "state_windows": states,
+            "point_events": events,
+            "neighbors": neighbors,
+            "total_edges": len(edges),
+        }
+
     def get_all_nodes(self) -> List[Dict[str, Any]]:
         return [{"id": n, **attrs} for n, attrs in self.graph.nodes(data=True)]
 

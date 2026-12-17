@@ -109,6 +109,12 @@ def ingest_file(input_path: Path) -> Dict[str, Any]:
     return {"ingested_docs": len(docs), "extracted_triplets": triplet_count}
 
 
+def timeline_for_entity(entity: str) -> Dict[str, Any]:
+    """Return chronological dossier for a single entity."""
+    graph_store, _ = ensure_stores()
+    return graph_store.get_entity_dossier(entity)
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="ChronoGraph Forensic CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -127,6 +133,9 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     p_ingest = sub.add_parser("ingest", help="Batch-ingest JSON or JSONL evidence documents")
     p_ingest.add_argument("file", type=Path)
+
+    p_timeline = sub.add_parser("timeline", help="Show chronological dossier for an entity")
+    p_timeline.add_argument("entity", type=str)
 
     sub.add_parser("stats", help="Display graph and vector store statistics")
     sub.add_parser("verify", help="Verify temporal graph interval & citation integrity")
@@ -155,6 +164,10 @@ def main(argv: Optional[List[str]] = None) -> int:
             )
     elif args.command == "ingest":
         print(json.dumps(ingest_file(args.file), indent=2))
+    elif args.command == "timeline":
+        dossier = timeline_for_entity(args.entity)
+        print(json.dumps(dossier, indent=2))
+        return 0 if dossier["exists"] else 1
     elif args.command == "stats":
         print(json.dumps(show_stats(), indent=2))
     elif args.command == "verify":

@@ -429,6 +429,15 @@ with tab_graph:
 with tab_timeline:
     st.markdown("#### State Validity Windows (`valid_from` → `valid_to`)")
     all_edges = graph_store.get_all_edges()
+    timeline_entities = ["All Entities"] + sorted(
+        {e["source"] for e in all_edges} | {e["target"] for e in all_edges}
+    )
+    selected_tl_entity = st.selectbox("Filter Timeline by Entity", options=timeline_entities)
+    filtered_edges = (
+        all_edges
+        if selected_tl_entity == "All Entities"
+        else graph_store.get_entity_timeline(selected_tl_entity)
+    )
     state_rows = [
         {
             "Fact": f"{e['source']} {e['predicate']} {e['target']}",
@@ -437,7 +446,7 @@ with tab_timeline:
             "End": e.get("valid_to") or "2025-10-16T00:00:00Z",
             "Entity": e["source"],
         }
-        for e in all_edges
+        for e in filtered_edges
         if e.get("is_state")
     ]
     if state_rows:
