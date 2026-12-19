@@ -85,6 +85,7 @@ streamlit run app.py
 python cli.py stats
 python cli.py verify
 python cli.py ask "Who had Temp_Admin_Role on prod-db-01 on 2025-10-08T21:00:00Z?"
+python cli.py compare "Who had Temp_Admin_Role on prod-db-01 on 2025-10-08T21:00:00Z?"
 python cli.py path bastion-02 185.220.101.42
 python cli.py timeline alice.chen
 python cli.py ingest path/to/evidence.jsonl
