@@ -74,3 +74,11 @@ class TestForensicCLI:
         assert "DOC-011" in res["citations"]
         assert out_md.exists()
         assert "# ChronoGraph Forensic Investigation Report" in out_md.read_text(encoding="utf-8")
+
+    def test_cli_compare_modes(self) -> None:
+        res = cli.compare_modes(
+            "Who had Temp_Admin_Role on prod-db-01 on 2025-10-08T21:00:00Z?",
+            top_k=5,
+        )
+        assert "baseline" in res and "chronograph" in res
+        assert "DOC-004" in res["chronograph"]["citations"]

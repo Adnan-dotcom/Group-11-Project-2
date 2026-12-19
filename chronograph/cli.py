@@ -115,6 +115,17 @@ def timeline_for_entity(entity: str) -> Dict[str, Any]:
     return graph_store.get_entity_dossier(entity)
 
 
+def compare_modes(question: str, top_k: int = 5, max_hops: int = 3) -> Dict[str, Any]:
+    """Run Baseline Vector RAG and ChronoGraph side-by-side for a forensic question."""
+    bl = run_query(question, mode="baseline", top_k=top_k, max_hops=max_hops)
+    cg = run_query(question, mode="chronograph", top_k=top_k, max_hops=max_hops)
+    return {
+        "question": question,
+        "baseline": bl,
+        "chronograph": cg,
+    }
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="ChronoGraph Forensic CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -136,6 +147,11 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     p_timeline = sub.add_parser("timeline", help="Show chronological dossier for an entity")
     p_timeline.add_argument("entity", type=str)
+
+    p_cmp = sub.add_parser("compare", help="Compare Baseline Vector RAG vs. ChronoGraph")
+    p_cmp.add_argument("question", type=str)
+    p_cmp.add_argument("--top-k", type=int, default=5)
+    p_cmp.add_argument("--max-hops", type=int, default=3)
 
     sub.add_parser("stats", help="Display graph and vector store statistics")
     sub.add_parser("verify", help="Verify temporal graph interval & citation integrity")
@@ -168,6 +184,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         dossier = timeline_for_entity(args.entity)
         print(json.dumps(dossier, indent=2))
         return 0 if dossier["exists"] else 1
+    elif args.command == "compare":
+        res = compare_modes(args.question, top_k=args.top_k, max_hops=args.max_hops)
+        print("=== Baseline Vector RAG ===")
+        print(f"Citations: {', '.join(res['baseline']['citations']) or 'None'}")
+        print(res["baseline"]["answer"])
+        print("\n=== ChronoGraph (Temporal GraphRAG) ===")
+        print(f"Intent: {res['chronograph']['intent']} | Citations: {', '.join(res['chronograph']['citations']) or 'None'}")
+        print(res["chronograph"]["answer"])
     elif args.command == "stats":
         print(json.dumps(show_stats(), indent=2))
     elif args.command == "verify":
