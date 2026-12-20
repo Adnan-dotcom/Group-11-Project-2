@@ -82,3 +82,7 @@ class TestForensicCLI:
         )
         assert "baseline" in res and "chronograph" in res
         assert "DOC-004" in res["chronograph"]["citations"]
+
+    def test_cli_verify_and_stats_exit_codes(self) -> None:
+        assert cli.main(["stats"]) == 0
+        assert cli.main(["verify"]) == 0
