@@ -86,3 +86,11 @@ class TestForensicCLI:
     def test_cli_verify_and_stats_exit_codes(self) -> None:
         assert cli.main(["stats"]) == 0
         assert cli.main(["verify"]) == 0
+
+    def test_cli_json_flags(self, capsys) -> None:
+        import json as _json
+
+        assert cli.main(["path", "bastion-02", "185.220.101.42", "--json"]) == 0
+        out = capsys.readouterr().out
+        parsed = _json.loads(out)
+        assert isinstance(parsed, list) and len(parsed) >= 2

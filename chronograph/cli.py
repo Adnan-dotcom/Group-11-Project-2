@@ -136,11 +136,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_ask.add_argument("--top-k", type=int, default=8)
     p_ask.add_argument("--max-hops", type=int, default=3)
     p_ask.add_argument("--out", type=Path, default=None, help="Optional Markdown report path")
+    p_ask.add_argument("--json", action="store_true", help="Output result as JSON")
 
     p_path = sub.add_parser("path", help="Trace chronological path between two entities")
     p_path.add_argument("source", type=str)
     p_path.add_argument("target", type=str)
     p_path.add_argument("--max-hops", type=int, default=6)
+    p_path.add_argument("--json", action="store_true", help="Output path edges as JSON")
 
     p_ingest = sub.add_parser("ingest", help="Batch-ingest JSON or JSONL evidence documents")
     p_ingest.add_argument("file", type=Path)
@@ -165,19 +167,25 @@ def main(argv: Optional[List[str]] = None) -> int:
             max_hops=args.max_hops,
             out_markdown=args.out,
         )
-        print(f"[{res['intent']} | {res['mode']}]")
-        print(res["answer"])
-        print(f"\nCitations: {', '.join(res['citations']) or 'None'}")
+        if args.json:
+            print(json.dumps(res, indent=2))
+        else:
+            print(f"[{res['intent']} | {res['mode']}]")
+            print(res["answer"])
+            print(f"\nCitations: {', '.join(res['citations']) or 'None'}")
     elif args.command == "path":
         edges = trace_path(args.source, args.target, max_hops=args.max_hops)
         if not edges:
             print(f"No chronological path found from '{args.source}' to '{args.target}'.")
             return 1
-        for idx, e in enumerate(edges, start=1):
-            print(
-                f"{idx}. {e['source']} -[{e['predicate']}]-> {e['target']} "
-                f"[{e['source_id']}, {e.get('event_time', e['valid_from'])}]"
-            )
+        if args.json:
+            print(json.dumps(edges, indent=2))
+        else:
+            for idx, e in enumerate(edges, start=1):
+                print(
+                    f"{idx}. {e['source']} -[{e['predicate']}]-> {e['target']} "
+                    f"[{e['source_id']}, {e.get('event_time', e['valid_from'])}]"
+                )
     elif args.command == "ingest":
         print(json.dumps(ingest_file(args.file), indent=2))
     elif args.command == "timeline":
