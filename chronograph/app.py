@@ -208,6 +208,7 @@ st.markdown(
     }}
     .cg-card {{
         border: 1px solid #E2E8F0;
+        border-left: 4px solid #1D4ED8;
         border-radius: 12px;
         padding: 1rem 1.15rem;
         background-color: #FFFFFF;
@@ -216,6 +217,8 @@ st.markdown(
         transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
         animation: fadeSlideIn 0.35s ease-out;
     }}
+    .cg-card-graph {{ border-left-color: #0F766E; }}
+    .cg-card-vector {{ border-left-color: #B45309; }}
     .cg-card:hover {{
         transform: translateY(-2px);
         border-color: #60A5FA;
@@ -524,9 +527,10 @@ with tab_investigate:
             st.markdown("#### Retrieved Evidence Artifacts")
             for ev in ans.retrieved_evidence:
                 badge_cls = f"badge-{ev.channel}" if ev.channel in {"hybrid", "graph", "vector"} else "badge-hybrid"
+                card_cls = f"cg-card cg-card-{ev.channel}" if ev.channel in {"graph", "vector"} else "cg-card"
                 st.markdown(
                     f"""
-                    <div class="cg-card">
+                    <div class="{card_cls}">
                         <span class="cg-badge {badge_cls}">{ev.channel.upper()}</span>
                         <strong>{ev.source_id}</strong> &nbsp;·&nbsp; <code>{ev.timestamp}</code>
                         &nbsp;·&nbsp; <em>{ev.source_type}</em> &nbsp;·&nbsp; score: <code>{ev.score}</code>
