@@ -41,31 +41,46 @@ st.set_page_config(
 
 st.markdown(
     f"""
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
     <style>
+    html, body, [class*="css"] {{
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }}
+    code, pre {{
+        font-family: 'JetBrains Mono', monospace !important;
+    }}
     @keyframes fadeSlideIn {{
-        from {{ opacity: 0; transform: translateY(8px); }}
+        from {{ opacity: 0; transform: translateY(10px); }}
         to {{ opacity: 1; transform: translateY(0); }}
     }}
     @keyframes pulseGlow {{
         0%, 100% {{ box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }}
-        50% {{ box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }}
+        50% {{ box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }}
+    }}
+    @keyframes shimmerBorder {{
+        0% {{ background-position: 0% 50%; }}
+        50% {{ background-position: 100% 50%; }}
+        100% {{ background-position: 0% 50%; }}
     }}
     .stApp {{
-        background-color: {THEME['bg_primary']};
+        background-color: #F8FAFC;
         color: {THEME['text_primary']};
     }}
     section[data-testid="stSidebar"] {{
-        background-color: {THEME['bg_secondary']};
+        background-color: #FFFFFF;
         border-right: 1px solid {THEME['border']};
+        box-shadow: 2px 0 12px rgba(15, 23, 42, 0.03);
     }}
     .cg-header {{
-        padding: 1.25rem 1.5rem;
-        border: 1px solid {THEME['border']};
-        border-left: 5px solid {THEME['accent_primary']};
-        border-radius: 12px;
-        background: linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%);
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-        margin-bottom: 1.1rem;
+        padding: 1.4rem 1.65rem;
+        border: 1px solid #CBD5E1;
+        border-radius: 14px;
+        background: linear-gradient(120deg, #0F172A 0%, #1E293B 55%, #1E3A8A 100%);
+        color: #FFFFFF;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+        margin-bottom: 1.15rem;
         animation: fadeSlideIn 0.45s ease-out;
     }}
     .cg-header-top {{
@@ -77,99 +92,167 @@ st.markdown(
     }}
     .cg-header h1 {{
         margin: 0;
-        font-size: 1.75rem;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        color: {THEME['text_primary']};
+        font-size: 1.85rem;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        color: #FFFFFF;
     }}
     .cg-header p {{
-        margin: 0.35rem 0 0 0;
-        color: {THEME['text_secondary']};
+        margin: 0.4rem 0 0 0;
+        color: #CBD5E1;
         font-size: 0.95rem;
+    }}
+    .cg-header code {{
+        background: rgba(255, 255, 255, 0.14);
+        color: #93C5FD;
+        padding: 0.1rem 0.4rem;
+        border-radius: 5px;
     }}
     .cg-live-pill {{
         display: inline-flex;
         align-items: center;
         gap: 0.45rem;
-        padding: 0.25rem 0.7rem;
+        padding: 0.3rem 0.8rem;
         border-radius: 999px;
-        background: #ECFDF5;
-        border: 1px solid #A7F3D0;
-        color: #065F46;
-        font-size: 0.78rem;
-        font-weight: 600;
+        background: rgba(16, 185, 129, 0.16);
+        border: 1px solid rgba(52, 211, 153, 0.45);
+        color: #6EE7B7;
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
     }}
     .cg-live-dot {{
         width: 8px;
         height: 8px;
         border-radius: 50%;
-        background: #10B981;
+        background: #34D399;
         animation: pulseGlow 2s infinite;
     }}
     .cg-kpi-grid {{
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 0.75rem;
+        gap: 0.85rem;
         margin-bottom: 1.1rem;
         animation: fadeSlideIn 0.55s ease-out;
     }}
     .cg-kpi {{
         background: #FFFFFF;
-        border: 1px solid {THEME['border']};
-        border-radius: 10px;
-        padding: 0.75rem 1rem;
-        transition: transform 0.18s ease, box-shadow 0.18s ease;
+        border: 1px solid #E2E8F0;
+        border-top: 3px solid {THEME['accent_primary']};
+        border-radius: 12px;
+        padding: 0.85rem 1.1rem;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
     }}
     .cg-kpi:hover {{
-        transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+        transform: translateY(-3px);
+        box-shadow: 0 10px 22px rgba(29, 78, 216, 0.1);
     }}
     .cg-kpi-label {{
-        font-size: 0.75rem;
-        font-weight: 600;
+        font-size: 0.73rem;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: {THEME['text_secondary']};
+        letter-spacing: 0.05em;
+        color: #64748B;
     }}
     .cg-kpi-val {{
-        font-size: 1.35rem;
-        font-weight: 700;
-        color: {THEME['text_primary']};
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: #0F172A;
         margin-top: 0.15rem;
     }}
+    .cg-chain-bar {{
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        padding: 0.75rem 1rem;
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 12px;
+        margin-bottom: 1.15rem;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        animation: fadeSlideIn 0.65s ease-out;
+    }}
+    .cg-chain-title {{
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #475569;
+        margin-right: 0.35rem;
+    }}
+    .cg-hop {{
+        background: #EFF6FF;
+        color: #1E40AF;
+        border: 1px solid #BFDBFE;
+        border-radius: 6px;
+        padding: 0.2rem 0.55rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        font-family: 'JetBrains Mono', monospace;
+        transition: background 0.15s ease, transform 0.15s ease;
+    }}
+    .cg-hop:hover {{
+        background: #DBEAFE;
+        transform: scale(1.03);
+    }}
+    .cg-hop-danger {{
+        background: #FEF2F2;
+        color: #B91C1C;
+        border-color: #FECACA;
+    }}
+    .cg-arrow {{
+        color: #94A3B8;
+        font-weight: 700;
+    }}
     .cg-card {{
-        border: 1px solid {THEME['border']};
-        border-radius: 10px;
-        padding: 0.9rem 1.05rem;
-        background-color: {THEME['bg_card']};
-        margin-bottom: 0.65rem;
-        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+        border: 1px solid #E2E8F0;
+        border-radius: 12px;
+        padding: 1rem 1.15rem;
+        background-color: #FFFFFF;
+        margin-bottom: 0.7rem;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
         transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
         animation: fadeSlideIn 0.35s ease-out;
     }}
     .cg-card:hover {{
         transform: translateY(-2px);
-        border-color: #93C5FD;
-        box-shadow: 0 6px 18px rgba(29, 78, 216, 0.08);
+        border-color: #60A5FA;
+        box-shadow: 0 8px 20px rgba(29, 78, 216, 0.09);
     }}
     .cg-badge {{
         display: inline-block;
-        padding: 0.15rem 0.55rem;
+        padding: 0.15rem 0.6rem;
         border-radius: 999px;
         font-size: 0.72rem;
         font-weight: 700;
-        letter-spacing: 0.02em;
+        letter-spacing: 0.03em;
         margin-right: 0.35rem;
     }}
     .badge-hybrid {{ background: #DBEAFE; color: #1E40AF; border: 1px solid #93C5FD; }}
     .badge-graph {{ background: #CCFBF1; color: #115E59; border: 1px solid #5EEAD4; }}
     .badge-vector {{ background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }}
+    .stTabs [data-baseweb="tab-list"] {{
+        gap: 0.5rem;
+        background: #FFFFFF;
+        padding: 0.35rem;
+        border-radius: 10px;
+        border: 1px solid #E2E8F0;
+    }}
+    .stTabs [data-baseweb="tab"] {{
+        border-radius: 8px;
+        padding: 0.45rem 0.9rem;
+        font-weight: 600;
+    }}
     button[kind="primary"] {{
+        border-radius: 8px !important;
+        font-weight: 600 !important;
         transition: transform 0.15s ease, box-shadow 0.15s ease !important;
     }}
     button[kind="primary"]:hover {{
         transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25) !important;
+        box-shadow: 0 6px 16px rgba(29, 78, 216, 0.28) !important;
     }}
     </style>
     """,
@@ -348,6 +431,16 @@ st.markdown(
         <div class="cg-kpi"><div class="cg-kpi-label">Temporal Edges</div><div class="cg-kpi-val">{stats['edge_count']}</div></div>
         <div class="cg-kpi"><div class="cg-kpi-label">Indexed Artifacts</div><div class="cg-kpi-val">{vector_store.count()}</div></div>
         <div class="cg-kpi"><div class="cg-kpi-label">Graph Backend</div><div class="cg-kpi-val">{stats['backend'].upper()}</div></div>
+    </div>
+    <div class="cg-chain-bar">
+        <span class="cg-chain-title">Incident Chain:</span>
+        <span class="cg-hop">EMAIL-401</span><span class="cg-arrow">→</span>
+        <span class="cg-hop">ws-evance-14</span><span class="cg-arrow">→</span>
+        <span class="cg-hop">vpn-gateway-eu</span><span class="cg-arrow">→</span>
+        <span class="cg-hop">bastion-02</span><span class="cg-arrow">→</span>
+        <span class="cg-hop">staging-api-01</span><span class="cg-arrow">→</span>
+        <span class="cg-hop">prod-db-01</span><span class="cg-arrow">→</span>
+        <span class="cg-hop cg-hop-danger">185.220.101.42 (42.1 GB)</span>
     </div>
     """,
     unsafe_allow_html=True,
