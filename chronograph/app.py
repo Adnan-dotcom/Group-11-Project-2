@@ -42,6 +42,14 @@ st.set_page_config(
 st.markdown(
     f"""
     <style>
+    @keyframes fadeSlideIn {{
+        from {{ opacity: 0; transform: translateY(8px); }}
+        to {{ opacity: 1; transform: translateY(0); }}
+    }}
+    @keyframes pulseGlow {{
+        0%, 100% {{ box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }}
+        50% {{ box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }}
+    }}
     .stApp {{
         background-color: {THEME['bg_primary']};
         color: {THEME['text_primary']};
@@ -51,41 +59,118 @@ st.markdown(
         border-right: 1px solid {THEME['border']};
     }}
     .cg-header {{
-        padding: 1rem 1.25rem;
+        padding: 1.25rem 1.5rem;
         border: 1px solid {THEME['border']};
         border-left: 5px solid {THEME['accent_primary']};
-        border-radius: 8px;
-        background-color: {THEME['bg_secondary']};
-        margin-bottom: 1rem;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%);
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        margin-bottom: 1.1rem;
+        animation: fadeSlideIn 0.45s ease-out;
+    }}
+    .cg-header-top {{
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
     }}
     .cg-header h1 {{
         margin: 0;
         font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
         color: {THEME['text_primary']};
     }}
     .cg-header p {{
-        margin: 0.25rem 0 0 0;
+        margin: 0.35rem 0 0 0;
         color: {THEME['text_secondary']};
         font-size: 0.95rem;
     }}
+    .cg-live-pill {{
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.25rem 0.7rem;
+        border-radius: 999px;
+        background: #ECFDF5;
+        border: 1px solid #A7F3D0;
+        color: #065F46;
+        font-size: 0.78rem;
+        font-weight: 600;
+    }}
+    .cg-live-dot {{
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #10B981;
+        animation: pulseGlow 2s infinite;
+    }}
+    .cg-kpi-grid {{
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.75rem;
+        margin-bottom: 1.1rem;
+        animation: fadeSlideIn 0.55s ease-out;
+    }}
+    .cg-kpi {{
+        background: #FFFFFF;
+        border: 1px solid {THEME['border']};
+        border-radius: 10px;
+        padding: 0.75rem 1rem;
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }}
+    .cg-kpi:hover {{
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+    }}
+    .cg-kpi-label {{
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: {THEME['text_secondary']};
+    }}
+    .cg-kpi-val {{
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: {THEME['text_primary']};
+        margin-top: 0.15rem;
+    }}
     .cg-card {{
         border: 1px solid {THEME['border']};
-        border-radius: 8px;
-        padding: 0.85rem 1rem;
+        border-radius: 10px;
+        padding: 0.9rem 1.05rem;
         background-color: {THEME['bg_card']};
         margin-bottom: 0.65rem;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        animation: fadeSlideIn 0.35s ease-out;
+    }}
+    .cg-card:hover {{
+        transform: translateY(-2px);
+        border-color: #93C5FD;
+        box-shadow: 0 6px 18px rgba(29, 78, 216, 0.08);
     }}
     .cg-badge {{
         display: inline-block;
-        padding: 0.15rem 0.5rem;
-        border-radius: 4px;
-        font-size: 0.75rem;
-        font-weight: 600;
+        padding: 0.15rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
         margin-right: 0.35rem;
     }}
     .badge-hybrid {{ background: #DBEAFE; color: #1E40AF; border: 1px solid #93C5FD; }}
     .badge-graph {{ background: #CCFBF1; color: #115E59; border: 1px solid #5EEAD4; }}
     .badge-vector {{ background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }}
+    button[kind="primary"] {{
+        transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+    }}
+    button[kind="primary"]:hover {{
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25) !important;
+    }}
     </style>
     """,
     unsafe_allow_html=True,
@@ -250,10 +335,19 @@ with st.sidebar:
 # ---------------------------------------------------------------------------
 
 st.markdown(
-    """
+    f"""
     <div class="cg-header">
-        <h1>ChronoGraph: Temporal GraphRAG for Enterprise Forensics</h1>
-        <p>Time-constrained hybrid retrieval over NetworkX/Neo4j Temporal Knowledge Graphs & ChromaDB with mandatory <code>[Source_ID, Timestamp]</code> citations.</p>
+        <div class="cg-header-top">
+            <h1>ChronoGraph: Temporal GraphRAG for Enterprise Forensics</h1>
+            <span class="cg-live-pill"><span class="cg-live-dot"></span>{settings.llm_mode.upper()} READY</span>
+        </div>
+        <p>Time-constrained hybrid retrieval over NetworkX/Neo4j Temporal Knowledge Graphs &amp; ChromaDB with mandatory <code>[Source_ID, Timestamp]</code> citations.</p>
+    </div>
+    <div class="cg-kpi-grid">
+        <div class="cg-kpi"><div class="cg-kpi-label">Graph Nodes</div><div class="cg-kpi-val">{stats['node_count']}</div></div>
+        <div class="cg-kpi"><div class="cg-kpi-label">Temporal Edges</div><div class="cg-kpi-val">{stats['edge_count']}</div></div>
+        <div class="cg-kpi"><div class="cg-kpi-label">Indexed Artifacts</div><div class="cg-kpi-val">{vector_store.count()}</div></div>
+        <div class="cg-kpi"><div class="cg-kpi-label">Graph Backend</div><div class="cg-kpi-val">{stats['backend'].upper()}</div></div>
     </div>
     """,
     unsafe_allow_html=True,
