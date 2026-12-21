@@ -52,36 +52,42 @@ st.markdown(
         font-family: 'JetBrains Mono', monospace !important;
     }}
     @keyframes fadeSlideIn {{
-        from {{ opacity: 0; transform: translateY(10px); }}
-        to {{ opacity: 1; transform: translateY(0); }}
+        from {{ opacity: 0; transform: translateY(12px) scale(0.985); }}
+        to {{ opacity: 1; transform: translateY(0) scale(1); }}
     }}
     @keyframes pulseGlow {{
         0%, 100% {{ box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }}
-        50% {{ box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }}
+        50% {{ box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }}
     }}
-    @keyframes shimmerBorder {{
+    @keyframes liquidAmbient {{
         0% {{ background-position: 0% 50%; }}
         50% {{ background-position: 100% 50%; }}
         100% {{ background-position: 0% 50%; }}
     }}
     .stApp {{
-        background-color: #F8FAFC;
+        background: linear-gradient(125deg, #EEF2FF 0%, #F8FAFC 35%, #ECFEFF 70%, #F1F5F9 100%);
+        background-size: 250% 250%;
+        animation: liquidAmbient 18s ease infinite;
         color: {THEME['text_primary']};
     }}
     section[data-testid="stSidebar"] {{
-        background-color: #FFFFFF;
-        border-right: 1px solid {THEME['border']};
-        box-shadow: 2px 0 12px rgba(15, 23, 42, 0.03);
+        background: rgba(255, 255, 255, 0.72);
+        backdrop-filter: blur(20px) saturate(180%);
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        border-right: 1px solid rgba(255, 255, 255, 0.6);
+        box-shadow: 4px 0 24px rgba(15, 23, 42, 0.04);
     }}
     .cg-header {{
-        padding: 1.4rem 1.65rem;
-        border: 1px solid #CBD5E1;
-        border-radius: 14px;
-        background: linear-gradient(120deg, #0F172A 0%, #1E293B 55%, #1E3A8A 100%);
+        padding: 1.45rem 1.75rem;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 18px;
+        background: linear-gradient(135deg, rgba(15, 23, 42, 0.92) 0%, rgba(30, 58, 138, 0.88) 100%);
+        backdrop-filter: blur(24px) saturate(180%);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
         color: #FFFFFF;
-        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+        box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.22);
         margin-bottom: 1.15rem;
-        animation: fadeSlideIn 0.45s ease-out;
+        animation: fadeSlideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     }}
     .cg-header-top {{
         display: flex;
