@@ -22,6 +22,7 @@ if str(ROOT_DIR) not in sys.path:
 from src.config import ENTITY_TYPE_COLORS, THEME, settings
 from src.data_generator import generate_breach_dataset, load_dataset, save_dataset
 from src.graph_store import TemporalGraphStore
+from src.memory import ConversationMemory
 from src.retriever import HybridTemporalRetriever
 from src.schemas import EvidenceDocument, SourceType
 from src.synthesizer import ForensicSynthesizer, export_forensic_markdown
@@ -464,9 +465,36 @@ tab_investigate, tab_graph, tab_timeline, tab_ingest = st.tabs(
 # ---------------------------------------------------------------------------
 
 with tab_investigate:
+    if "conversation_memory" not in st.session_state:
+        st.session_state["conversation_memory"] = ConversationMemory(max_turns=10)
+    conv_memory: ConversationMemory = st.session_state["conversation_memory"]
+
+    mem_col1, mem_col2, mem_col3 = st.columns([3, 1.5, 1])
+    with mem_col1:
+        active_ents = conv_memory.get_active_entities(limit=4)
+        if len(conv_memory) > 0:
+            ent_badges = " ".join(
+                f'<span class="cg-badge badge-hybrid">{e}</span>' for e in active_ents
+            )
+            st.markdown(
+                f"**Session Memory:** `{len(conv_memory)}/{conv_memory.max_turns}` turn(s) "
+                f"{ent_badges}",
+                unsafe_allow_html=True,
+            )
+        else:
+            st.caption("Ask an initial forensic question, then follow up (e.g., *'Who approved that?'* or *'What happened next?'*).")
+    with mem_col2:
+        use_memory = st.checkbox("Use follow-up memory", value=True, key="use_conv_memory")
+    with mem_col3:
+        if st.button("Clear Chat", use_container_width=True, disabled=len(conv_memory) == 0):
+            conv_memory.clear()
+            st.session_state.pop("last_answer", None)
+            st.rerun()
+
     default_q = st.session_state.get("active_query", SAMPLE_QUERIES[1])
     query = st.text_area("Forensic Investigation Question", value=default_q, height=80)
     run_btn = st.button("Run Forensic Investigation", type="primary")
+    active_mem = conv_memory if use_memory else None
 
     if run_btn and query.strip():
         if retrieval_mode == "Side-by-Side Comparison":
@@ -479,8 +507,10 @@ with tab_investigate:
                     override_start=override_start,
                     override_end=override_end,
                     max_hops=max_hops,
+                    memory=active_mem,
                 )
-                cg_ans = synthesizer.synthesize(query, cg_ret)
+                cg_ans = synthesizer.synthesize(query, cg_ret, memory=active_mem)
+                conv_memory.add_from_answer(cg_ans)
                 st.info(cg_ans.confidence_note)
                 st.markdown(cg_ans.answer)
                 with st.expander("Query Plan & Graph Edges"):
@@ -501,11 +531,14 @@ with tab_investigate:
                     override_start=override_start,
                     override_end=override_end,
                     max_hops=max_hops,
+                    memory=active_mem,
                 )
+                ans = synthesizer.synthesize(query, ret, memory=active_mem)
+                conv_memory.add_from_answer(ans)
             else:
                 ret = retriever.retrieve_baseline_vector(query, top_k=top_k)
+                ans = synthesizer.synthesize(query, ret)
 
-            ans = synthesizer.synthesize(query, ret)
             st.session_state["last_answer"] = ans
 
             st.markdown(f"**Execution Mode:** `{ans.mode}` &nbsp;|&nbsp; {ans.confidence_note}")
@@ -551,6 +584,21 @@ with tab_investigate:
                 st.markdown("#### Matched Temporal Subgraph")
                 html = render_pyvis_graph(ans.subgraph_nodes, ans.subgraph_edges, height_px=420)
                 components.html(html, height=440, scrolling=True)
+
+    turns = conv_memory.get_recent_turns()
+    if turns:
+        with st.expander(f"💬 Conversation History ({len(turns)} turn{'s' if len(turns) != 1 else ''})", expanded=not run_btn):
+            for turn in turns:
+                with st.chat_message("user"):
+                    st.markdown(turn.query)
+                with st.chat_message("assistant"):
+                    st.markdown(turn.answer)
+                    meta_parts = [f"turn `{turn.turn_id}`", f"intent `{turn.intent}`"]
+                    if turn.entities:
+                        meta_parts.append("entities: " + ", ".join(f"`{e}`" for e in turn.entities[:4]))
+                    if turn.citations:
+                        meta_parts.append("citations: " + ", ".join(f"`{c}`" for c in turn.citations[:6]))
+                    st.caption(" · ".join(meta_parts))
 
 
 # ---------------------------------------------------------------------------
