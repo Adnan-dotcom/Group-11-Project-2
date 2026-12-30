@@ -1,0 +1,13 @@
+services:
+  chronograph:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./eval/results:/app/eval/results
+    restart: unless-stopped

@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.0] - 2026-12-22
+### Changed
+- Upgraded Streamlit dashboard (`app.py`) with Apple Liquid Glass frosted blur, animated ambient gradient, dark-navy hero banner, top KPI strip, and interactive incident chain bar.
+- Added `.streamlit/config.toml` to enforce high-contrast light-mode rendering regardless of OS/browser dark mode.
+
 ## [1.1.0] - 2026-12-21
 ### Added
 - `--json` output flag for `cli.py ask` and `cli.py path` for machine-readable forensic scripting.
