@@ -10,6 +10,7 @@ import re
 from typing import List, Optional
 
 from src.config import settings
+from src.memory import ConversationMemory
 from src.schemas import ForensicAnswer, QueryIntent, RetrievalResult
 
 CITATION_RE = re.compile(r"\[(DOC-\d+),\s*(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)\]")
@@ -39,16 +40,21 @@ class ForensicSynthesizer:
                 self.use_llm = False
                 self._client = None
 
-    def synthesize(self, query: str, retrieval: RetrievalResult) -> ForensicAnswer:
+    def synthesize(
+        self,
+        query: str,
+        retrieval: RetrievalResult,
+        memory: Optional[ConversationMemory] = None,
+    ) -> ForensicAnswer:
         if self.use_llm and self._client is not None:
             try:
-                answer_text = self._synthesize_with_gemini(query, retrieval)
+                answer_text = self._synthesize_with_gemini(query, retrieval, memory=memory)
                 mode = "live-gemini-2.5-pro"
             except Exception:
-                answer_text = self._synthesize_deterministic(query, retrieval)
+                answer_text = self._synthesize_deterministic(query, retrieval, memory=memory)
                 mode = "local-mock (fallback)"
         else:
-            answer_text = self._synthesize_deterministic(query, retrieval)
+            answer_text = self._synthesize_deterministic(query, retrieval, memory=memory)
             mode = "local-mock"
 
         citations = extract_citations(answer_text)
@@ -68,7 +74,19 @@ class ForensicSynthesizer:
             ),
         )
 
-    def _synthesize_with_gemini(self, query: str, retrieval: RetrievalResult) -> str:
+    def _synthesize_with_gemini(
+        self,
+        query: str,
+        retrieval: RetrievalResult,
+        memory: Optional[ConversationMemory] = None,
+    ) -> str:
+        history_block = memory.format_history_for_prompt(limit=4) if memory and len(memory) > 0 else ""
+        history_section = (
+            f"\nPrior Conversation Context (use only to resolve follow-up references; "
+            f"cite facts strictly from Retrieved Evidence below):\n{history_block}\n"
+            if history_block
+            else ""
+        )
         evidence_block = "\n\n".join(
             f"- {e.source_id} ({e.timestamp}) [{e.source_type} | channel={e.channel}]: "
             f"{e.title}\n  {e.content}"
@@ -94,7 +112,7 @@ CRITICAL RULES:
 Question: {query}
 Detected Intent: {retrieval.query_plan.intent.value}
 Temporal Window: point_in_time={retrieval.query_plan.point_in_time}, start={retrieval.query_plan.start_time}, end={retrieval.query_plan.end_time}
-
+{history_section}
 Temporal Graph Facts:
 {edge_block or "None"}
 
@@ -107,7 +125,12 @@ Retrieved Evidence Artifacts:
         )
         return resp.text.strip()
 
-    def _synthesize_deterministic(self, query: str, retrieval: RetrievalResult) -> str:
+    def _synthesize_deterministic(
+        self,
+        query: str,
+        retrieval: RetrievalResult,
+        memory: Optional[ConversationMemory] = None,
+    ) -> str:
         """Evidence-grounded forensic summary with strict `[Source_ID, Timestamp]` citations."""
         plan = retrieval.query_plan
         ev = sorted(retrieval.evidence, key=lambda x: x.timestamp)
@@ -122,6 +145,10 @@ Retrieved Evidence Artifacts:
             )
 
         lines: List[str] = []
+        if memory is not None and len(memory) > 0:
+            active_ents = memory.get_active_entities(limit=4)
+            ent_note = f" (active entities: {', '.join(f'`{e}`' for e in active_ents)})" if active_ents else ""
+            lines.append(f"_Follow-up context: continuing from {len(memory)} prior turn(s){ent_note}._\n")
 
         if plan.intent == QueryIntent.POINT_IN_TIME and plan.point_in_time:
             lines.append(f"### Point-in-Time Forensic Assessment (`{plan.point_in_time}`)")
