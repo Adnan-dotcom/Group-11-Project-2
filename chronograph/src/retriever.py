@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from src.config import settings
 from src.graph_store import TemporalGraphStore
+from src.memory import ConversationMemory
 from src.schemas import (
     QueryIntent,
     QueryPlan,
@@ -127,6 +128,58 @@ def _extract_dates_from_query(query: str) -> Tuple[Optional[str], Optional[str],
     return None, None, None
 
 
+_FOLLOW_UP_RE = re.compile(
+    r"\b(it|its|that|those|this|they|them|their|he|she|him|her|"
+    r"then|next|also|same|after that|before that|above|earlier|"
+    r"who approved|who else|why did that|what happened next|follow[- ]?up)\b",
+    re.IGNORECASE,
+)
+
+
+def _looks_like_follow_up(query: str) -> bool:
+    """Return True when a query appears to reference entities or timing from earlier turns."""
+    return bool(_FOLLOW_UP_RE.search(query))
+
+
+def _apply_follow_up_context(plan: QueryPlan, memory: Optional[ConversationMemory]) -> Tuple[QueryPlan, List[str]]:
+    """Enrich a `QueryPlan` with active entities and temporal bounds from prior turns.
+
+    Returns `(updated_plan, inherited_entities)`.
+    """
+    if memory is None or len(memory) == 0:
+        return plan, []
+
+    is_follow_up = _looks_like_follow_up(plan.original_query)
+    inherited_entities: List[str] = []
+    inherited_temporal: List[str] = []
+
+    if is_follow_up or not plan.entities:
+        for ent in memory.get_active_entities(limit=4):
+            if ent not in plan.entities:
+                plan.entities.append(ent)
+                inherited_entities.append(ent)
+
+    has_temporal = bool(plan.point_in_time or plan.start_time or plan.end_time)
+    if is_follow_up and not has_temporal:
+        prev_time = memory.get_last_temporal_context()
+        for field in ("point_in_time", "start_time", "end_time"):
+            val = prev_time.get(field)
+            if val:
+                setattr(plan, field, val)
+                inherited_temporal.append(f"{field}={val}")
+
+    if inherited_entities or inherited_temporal:
+        notes: List[str] = []
+        if inherited_entities:
+            notes.append(f"inherited_entities={inherited_entities}")
+        if inherited_temporal:
+            notes.append(f"inherited_temporal=[{', '.join(inherited_temporal)}]")
+        suffix = f" Follow-up context applied: {'; '.join(notes)}."
+        plan.reasoning = (plan.reasoning + suffix).strip()
+
+    return plan, inherited_entities
+
+
 class QueryDecomposer:
     """Decomposes forensic questions into structured temporal `QueryPlan`s."""
 
@@ -141,13 +194,17 @@ class QueryDecomposer:
             except Exception:
                 self._client = None
 
-    def decompose(self, query: str) -> QueryPlan:
+    def decompose(self, query: str, memory: Optional[ConversationMemory] = None) -> QueryPlan:
         if self._client is not None:
             try:
-                return self._decompose_with_gemini(query)
+                plan = self._decompose_with_gemini(query)
+                plan, _ = _apply_follow_up_context(plan, memory)
+                return plan
             except Exception:
                 pass
-        return self._decompose_heuristic(query)
+        plan = self._decompose_heuristic(query)
+        plan, _ = _apply_follow_up_context(plan, memory)
+        return plan
 
     def _decompose_heuristic(self, query: str) -> QueryPlan:
         lower = query.lower()
@@ -286,15 +343,24 @@ class HybridTemporalRetriever:
         override_start: Optional[str] = None,
         override_end: Optional[str] = None,
         max_hops: Optional[int] = None,
+        memory: Optional[ConversationMemory] = None,
     ) -> RetrievalResult:
         """Hybrid Temporal GraphRAG retrieval with RRF fusion and chronological sorting."""
-        plan = self.decomposer.decompose(query)
+        plan = self.decomposer.decompose(query, memory=memory)
         if override_start:
             plan.start_time = override_start
         if override_end:
             plan.end_time = override_end
         if max_hops:
             plan.max_hops = max_hops
+
+        # Expand vector search text lightly when resolving referential follow-ups
+        vector_query = query
+        if memory is not None and len(memory) > 0 and _looks_like_follow_up(query) and plan.entities:
+            lower_q = query.lower()
+            extra_terms = [e for e in plan.entities if e not in lower_q]
+            if extra_terms:
+                vector_query = f"{query} {' '.join(extra_terms[:4])}"
 
         # 1. Graph retrieval branch
         subgraph_nodes: List[Dict[str, Any]] = []
@@ -365,14 +431,14 @@ class HybridTemporalRetriever:
 
         # 2. Vector retrieval branch (temporally filtered when window is specified)
         vec_hits = self.vector_store.search(
-            query=query,
+            query=vector_query,
             top_k=top_k,
             start_time=plan.start_time if plan.intent != QueryIntent.STATE_DURATION else None,
             end_time=plan.end_time if plan.intent != QueryIntent.STATE_DURATION else None,
         )
         # Soft fallback if strict time filter returns fewer than 2 hits
         if len(vec_hits) < 2 and (plan.start_time or plan.end_time):
-            vec_hits = self.vector_store.search(query=query, top_k=top_k)
+            vec_hits = self.vector_store.search(query=vector_query, top_k=top_k)
 
         # 3. Map graph edges by source_id
         edges_by_source: Dict[str, List[Dict[str, Any]]] = {}
